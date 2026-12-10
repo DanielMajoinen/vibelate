@@ -238,7 +238,10 @@ async function main() {
   );
   if (options.dryRun) return;
   if (options.install) {
-    const install = spawnSync("pnpm", ["install"], { cwd: root, stdio: "inherit" });
+    const install = spawnSync("pnpm", ["install", "--no-frozen-lockfile"], {
+      cwd: root,
+      stdio: "inherit",
+    });
     if (install.status !== 0) throw new Error("pnpm install failed; run it manually");
     spawnSync("pnpm", ["format"], { cwd: root, stdio: "inherit" });
   }
