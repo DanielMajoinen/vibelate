@@ -44,8 +44,8 @@ credentials or request bodies.
 
 ## Version control
 
-- Use GitButler (`but`) for version-control operations; the GitButler skill is
-  the source of truth for command syntax.
+- Use Git for version-control operations and the GitHub CLI (`gh`) for pull
+  requests.
 - Assume multiple agents may be working in this repository. Modify only this
   session's work.
 - Before branching, committing or publishing, read
