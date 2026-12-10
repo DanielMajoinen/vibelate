@@ -1,0 +1,71 @@
+# Local development stack: `pnpm stack:up`. Credentials here are public
+# development defaults; production uses deploy/compose.yaml.
+name: app-template-dev
+
+services:
+  # >>> module:database
+  postgres:
+    image: postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
+    environment:
+      POSTGRES_DB: app_template
+      POSTGRES_USER: app_template
+      POSTGRES_PASSWORD: app_template
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app_template -d app_template"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build: { context: ., target: migrator }
+    environment:
+      DATABASE_URL: postgres://app_template:app_template@postgres:5432/app_template
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+  # <<< module:database
+  # >>> module:home-assistant
+
+  mosquitto:
+    image: eclipse-mosquitto:2@sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ./dev/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+  # <<< module:home-assistant
+
+  api:
+    build: { context: ., target: api }
+    environment:
+      # Development mode supplies local defaults for secrets.
+      NODE_ENV: development
+      # >>> module:database
+      DATABASE_URL: postgres://app_template:app_template@postgres:5432/app_template
+      # <<< module:database
+      # >>> module:home-assistant
+      MQTT_URL: mqtt://mosquitto:1883
+      # <<< module:home-assistant
+    ports:
+      - "127.0.0.1:3000:3000"
+    # >>> module:database
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    # <<< module:database
+  # >>> module:frontend
+
+  web:
+    build: { context: ., target: web }
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      api: { condition: service_healthy }
+  # <<< module:frontend
+# >>> module:database
+
+volumes:
+  postgres-data:
+# <<< module:database

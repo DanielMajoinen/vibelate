@@ -1,0 +1,52 @@
+name: Template
+
+# Proves every module can be removed cleanly: initialise a copy of the template
+# with several module selections and run the project checks on each.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  init:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        modules:
+          - none
+          - database
+          - mcp
+          - home-assistant
+          - frontend
+          - deploy
+          - database,mcp,deploy
+          - database,mcp,home-assistant,frontend,deploy
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: node --test "scripts/**/*.test.mjs"
+      - name: Initialise a copy
+        run: |
+          rsync -a --exclude .git ./ "$RUNNER_TEMP/project/"
+          node scripts/template/init.mjs --root "$RUNNER_TEMP/project" --name demo-app --modules "${{ matrix.modules }}" --yes
+      - name: Check Markdown links
+        run: node scripts/template/check-links.mjs "$RUNNER_TEMP/project"
+      - name: Check the initialised project
+        working-directory: ${{ runner.temp }}/project
+        run: |
+          if grep -rIn --exclude-dir=node_modules --exclude=pnpm-lock.yaml -e '>>> ' -e '<<< ' -e 'app-template' -e 'app_template' -e 'App Template' .; then
+            echo "::error::Template residue found"
+            exit 1
+          fi
+          pnpm check
+          pnpm build
+          docker compose config --quiet
+          if [ -f deploy/compose.yaml ]; then pnpm deploy:check; fi

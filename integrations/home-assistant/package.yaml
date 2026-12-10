@@ -1,0 +1,39 @@
+# Home Assistant package for App Template. Entities are created by MQTT
+# discovery from the API; this package adds the alerting around them.
+# Deploy by copying to docker-stacks:
+#   stacks/home-assistant/config/tracked/packages/app_template.yaml
+# (see docs/home-assistant.md). Keep this file the source of truth.
+automation:
+  - id: app_template_offline_alert
+    alias: App Template offline alert
+    mode: restart
+    triggers:
+      # The API's MQTT last-will marks every entity unavailable when it stops.
+      - trigger: state
+        entity_id: sensor.app_template_item_count
+        to: unavailable
+        for: "00:10:00"
+      - trigger: state
+        entity_id: sensor.app_template_item_count
+        from: unavailable
+    actions:
+      - if:
+          - condition: state
+            entity_id: sensor.app_template_item_count
+            state: unavailable
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: app_template_offline
+              title: App Template is offline
+              message: The API has not reported to Home Assistant for 10 minutes. Check Dockhand.
+          - action: notify.mobile_app_daniels_iphone
+            data:
+              title: App Template is offline
+              message: The API has not reported to Home Assistant for 10 minutes.
+              data:
+                tag: app_template_offline
+        else:
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: app_template_offline

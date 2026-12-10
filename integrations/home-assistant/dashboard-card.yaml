@@ -1,0 +1,19 @@
+# A sections-view grid for App Template. Paste into a dashboard's raw
+# configuration editor, or ask an agent to add it through the HA tools.
+type: grid
+cards:
+  - type: heading
+    heading: App Template
+    icon: mdi:application-outline
+    badges:
+      - type: button
+        icon: mdi:open-in-new
+        text: Open
+        tap_action:
+          action: url
+          url_path: https://app-template.hornbill-galaxy.ts.net
+  - type: tile
+    entity: sensor.app_template_item_count
+    name: Items
+    grid_options:
+      columns: 6

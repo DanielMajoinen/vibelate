@@ -1,0 +1,107 @@
+# Production stack, deployed by Dockhand as a Git stack (see docs/deployment.md).
+# Image lines marked `pin:<target>` are rewritten by the release workflow to
+# immutable digests; merging that pull request is what deploys a release.
+# Secrets come from the Dockhand stack environment, never from Git.
+name: app-template
+
+x-hardening: &hardening
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=16m
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  # >>> module:database
+  postgres:
+    image: postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
+    environment:
+      POSTGRES_DB: app_template
+      POSTGRES_USER: app_template
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the Dockhand stack environment}
+    volumes:
+      - ${DATA_DIRECTORY:?Set DATA_DIRECTORY to an absolute host path}/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app_template -d app_template"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    shm_size: 128m
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+  migrate:
+    <<: *hardening
+    image: ghcr.io/danielmajoinen/app-template-migrator:unreleased # pin:migrator
+    environment:
+      DATABASE_URL: postgres://app_template:${POSTGRES_PASSWORD}@postgres:5432/app_template
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+    mem_limit: 256m
+  # <<< module:database
+
+  api:
+    <<: *hardening
+    image: ghcr.io/danielmajoinen/app-template-api:unreleased # pin:api
+    environment:
+      NODE_ENV: production
+      # >>> module:database
+      DATABASE_URL: postgres://app_template:${POSTGRES_PASSWORD}@postgres:5432/app_template
+      # <<< module:database
+      # >>> module:mcp
+      MCP_CREDENTIALS: ${MCP_CREDENTIALS:?Set MCP_CREDENTIALS in the Dockhand stack environment}
+      # <<< module:mcp
+      # >>> module:home-assistant
+      MQTT_URL: ${MQTT_URL:-}
+      MQTT_USERNAME: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+      # <<< module:home-assistant
+    # >>> module:database
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    # <<< module:database
+    mem_limit: 512m
+    pids_limit: 128
+    labels:
+      # Tailnet-only HTTPS via Docktail: https://app-template-api.<tailnet>.ts.net
+      # Define the Service in the Tailscale console first (tcp:443, tag:container).
+      docktail.service.enable: "true"
+      docktail.service.name: app-template-api
+      docktail.service.port: "3000"
+      docktail.service.protocol: http
+      docktail.service.service-port: "443"
+      docktail.service.service-protocol: https
+      docktail.service.network: app-template
+  # >>> module:frontend
+
+  web:
+    <<: *hardening
+    image: ghcr.io/danielmajoinen/app-template-web:unreleased # pin:web
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+      - /data:rw,noexec,nosuid,size=16m
+      - /config:rw,noexec,nosuid,size=16m
+    depends_on:
+      api: { condition: service_healthy }
+    mem_limit: 128m
+    labels:
+      docktail.service.enable: "true"
+      docktail.service.name: app-template
+      docktail.service.port: "8080"
+      docktail.service.protocol: http
+      docktail.service.service-port: "443"
+      docktail.service.service-protocol: https
+      docktail.service.network: app-template
+  # <<< module:frontend
+
+networks:
+  default:
+    name: app-template

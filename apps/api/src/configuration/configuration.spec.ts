@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+
+import { loadConfiguration } from "./configuration.js";
+
+const productionEnvironment = {
+  NODE_ENV: "production",
+  // >>> module:database
+  DATABASE_URL: "postgres://user:password@postgres:5432/app",
+  // <<< module:database
+  // >>> module:mcp
+  MCP_CREDENTIALS: JSON.stringify([{ token: "p".repeat(40), subject: "agent", scopes: ["read"] }]),
+  // <<< module:mcp
+};
+
+describe("loadConfiguration", () => {
+  it("runs locally with no environment", () => {
+    const config = loadConfiguration({});
+    expect(config.production).toBe(false);
+    expect(config.port).toBe(3000);
+  });
+
+  it("accepts a complete production environment", () => {
+    expect(loadConfiguration(productionEnvironment).production).toBe(true);
+  });
+  // >>> module:database
+
+  it("requires DATABASE_URL in production", () => {
+    expect(() => loadConfiguration({ ...productionEnvironment, DATABASE_URL: undefined })).toThrow(
+      /DATABASE_URL/,
+    );
+  });
+  // <<< module:database
+  // >>> module:mcp
+
+  it("requires real MCP credentials in production", () => {
+    expect(() =>
+      loadConfiguration({ ...productionEnvironment, MCP_CREDENTIALS: undefined }),
+    ).toThrow(/MCP_CREDENTIALS/);
+    const placeholder = JSON.stringify([
+      { token: "replace-me-production-token-000000", subject: "x", scopes: ["read"] },
+    ]);
+    expect(() =>
+      loadConfiguration({ ...productionEnvironment, MCP_CREDENTIALS: placeholder }),
+    ).toThrow(/placeholder/);
+  });
+  // <<< module:mcp
+});

@@ -1,0 +1,58 @@
+{
+  "name": "app-template",
+  "version": "0.1.0",
+  "private": true,
+  "description": "App Template: a bespoke self-hosted application",
+  "type": "module",
+  "scripts": {
+    "architecture:check": "node scripts/architecture/check.mjs && depcruise --config .dependency-cruiser.cjs apps packages",
+    "build": "pnpm --recursive run build",
+    "check": "pnpm format:check && pnpm lint && pnpm architecture:check && pnpm typecheck && pnpm test",
+    "dev": "pnpm --filter @app/api start:dev",
+    "//>>> module:frontend": "",
+    "dev:web": "pnpm --filter @app/web dev",
+    "//<<< module:frontend": "",
+    "//>>> module:database": "",
+    "db:generate": "pnpm --filter @app/database db:generate",
+    "db:migrate": "pnpm --filter @app/database db:migrate",
+    "test:integration": "pnpm --recursive run test:integration",
+    "//<<< module:database": "",
+    "//>>> module:deploy": "",
+    "deploy:check": "docker compose --env-file deploy/.env.example -f deploy/compose.yaml config --quiet",
+    "//<<< module:deploy": "",
+    "//>>> template": "",
+    "template:init": "node scripts/template/init.mjs",
+    "//<<< template": "",
+    "stack:up": "docker compose up -d --build --wait",
+    "stack:down": "docker compose down",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint",
+    "test": "pnpm --recursive run test && pnpm test:scripts",
+    "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
+    "typecheck": "pnpm --recursive run typecheck"
+  },
+  "devDependencies": {
+    "@oxlint/plugins": "1.81.0",
+    "@types/node": "^24.0.0",
+    "dependency-cruiser": "^18.2.0",
+    "oxfmt": "0.66.0",
+    "oxlint": "^1.81.0",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.11"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.14.0",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ],
+    "ignoredBuiltDependencies": [
+      "cpu-features",
+      "protobufjs",
+      "ssh2"
+    ]
+  }
+}

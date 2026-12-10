@@ -1,0 +1,73 @@
+{
+  "$comment": "Opt-in modules. `paths` are deleted and `dependencies` removed when a module is not selected. Marker blocks (`>>> module:<name>` ... `<<< module:<name>`) are stripped from every text file; inverse blocks (`>>> !module:<name>`) are written commented out and are uncommented when the module is dropped.",
+  "modules": {
+    "database": {
+      "summary": "PostgreSQL + Drizzle schema, migrations and a NestJS database module",
+      "default": true,
+      "paths": [
+        "packages/database",
+        "packages/nestjs-database",
+        "apps/api/src/items/drizzle-items.repository.ts",
+        "apps/api/src/items/drizzle-items.repository.integration.spec.ts"
+      ],
+      "dependencies": {
+        "apps/api/package.json": [
+          "@app/database",
+          "@app/nestjs-database",
+          "drizzle-orm",
+          "@testcontainers/postgresql"
+        ]
+      }
+    },
+    "mcp": {
+      "summary": "Bearer-authenticated MCP server at /mcp, ready to put behind Aperture",
+      "default": true,
+      "paths": ["packages/nestjs-mcp", "apps/api/src/mcp", "docs/mcp.md"],
+      "dependencies": {
+        "apps/api/package.json": ["@app/nestjs-mcp", "@modelcontextprotocol/sdk"]
+      }
+    },
+    "home-assistant": {
+      "summary": "MQTT discovery publisher plus a Home Assistant package and dashboard card",
+      "default": false,
+      "paths": [
+        "packages/home-assistant",
+        "packages/nestjs-home-assistant",
+        "apps/api/src/home-assistant",
+        "integrations/home-assistant",
+        "dev/mosquitto",
+        "docs/home-assistant.md"
+      ],
+      "dependencies": {
+        "apps/api/package.json": ["@app/nestjs-home-assistant"]
+      }
+    },
+    "frontend": {
+      "summary": "Vite + React single-page app served by Caddy, proxying /api to the API",
+      "default": false,
+      "paths": ["apps/web"],
+      "dependencies": {}
+    },
+    "deploy": {
+      "summary": "GHCR release workflow, digest-pinned Dockhand Git stack, Docktail tailnet labels",
+      "default": true,
+      "paths": [
+        "deploy",
+        ".github/workflows/release.yml",
+        "scripts/deploy",
+        "docs/deployment.md",
+        ".claude/skills/homelab-deploy"
+      ],
+      "dependencies": {}
+    }
+  },
+  "template": {
+    "$comment": "Always removed by init: template-only files.",
+    "paths": ["TEMPLATE.md", "scripts/template", ".github/workflows/template.yml"]
+  },
+  "names": {
+    "slug": "app-template",
+    "title": "App Template",
+    "snake": "app_template"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "@app/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start:dev": "NODE_OPTIONS=--conditions=development tsx watch src/main.ts",
+    "start:prod": "node dist/main.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "pnpm run test:unit",
+    "test:unit": "vitest run --exclude '**/*.integration.spec.ts'",
+    "test:integration": "vitest run --passWithNoTests integration"
+  },
+  "dependencies": {
+    "@app/database": "workspace:*",
+    "@app/nestjs-database": "workspace:*",
+    "@app/nestjs-health": "workspace:*",
+    "@app/nestjs-home-assistant": "workspace:*",
+    "@app/nestjs-mcp": "workspace:*",
+    "@app/nestjs-observability": "workspace:*",
+    "@app/nestjs-runtime": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.30.0",
+    "@nestjs/common": "^12.0.1",
+    "@nestjs/core": "^12.0.1",
+    "@nestjs/platform-express": "^12.0.1",
+    "drizzle-orm": "^0.44.5",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.1.5"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "^12.0.1",
+    "@testcontainers/postgresql": "^12.1.0",
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.13",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.11"
+  },
+  "x-architecture": {
+    "layer": "application",
+    "framework": "nestjs"
+  }
+}

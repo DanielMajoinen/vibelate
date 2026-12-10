@@ -1,0 +1,78 @@
+name: Release
+
+# On every push to main: run CI, publish digest-pinned images to GHCR and open
+# a pull request that pins them in deploy/compose.yaml. Merging that pull
+# request is the deployment: Dockhand syncs the Git stack within minutes.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["deploy/**", "docs/**", "**/*.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    # Projects release; the template repository itself never does.
+    if: ${{ !github.event.repository.is_template }}
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push images
+        env:
+          REPOSITORY: ${{ github.repository_owner }}
+          REVISION: ${{ github.sha }}
+        run: |
+          owner="${REPOSITORY,,}"
+          pins=()
+          while read -r target; do
+            image="ghcr.io/${owner}/app-template-${target}"
+            docker buildx build --target "$target" --platform linux/amd64 \
+              --build-arg "REVISION=${REVISION}" \
+              --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+              --label "org.opencontainers.image.revision=${REVISION}" \
+              --cache-from "type=gha,scope=${target}" --cache-to "type=gha,mode=max,scope=${target}" \
+              --tag "${image}:sha-${REVISION}" --metadata-file "/tmp/${target}.json" --push . < /dev/null
+            digest=$(node -p "require('/tmp/${target}.json')['containerimage.digest']")
+            pins+=("${target}=${image}@${digest}")
+          done < <(sed -nE 's/^FROM [^ ]+ AS (api|migrator|web)$/\1/p' Dockerfile)
+          node scripts/deploy/pin-images.mjs deploy/compose.yaml "${pins[@]}"
+          printf '%s\n' "${pins[@]}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Open the deployment pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVISION: ${{ github.sha }}
+        run: |
+          if git diff --quiet deploy/compose.yaml; then
+            echo "Images unchanged; nothing to deploy."
+            exit 0
+          fi
+          branch="deploy/${REVISION::7}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "deploy: pin images for ${REVISION::7}"
+          git push --force origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "deploy: release ${REVISION::7}" \
+            --body "Pins images built from ${REVISION}. Merging deploys through Dockhand."
