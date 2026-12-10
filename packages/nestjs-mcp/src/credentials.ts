@@ -7,12 +7,14 @@ export const mcpCredentialSchema = z
     token: z.string().min(32),
     subject: z.string().trim().min(1).max(200),
     scopes: z.array(z.string().trim().min(1)).min(1),
+    /** Allowed on the public listener. Tailnet-only credentials are rejected there. */
+    public: z.boolean().default(false),
   })
   .strict();
 
 export type McpCredential = z.infer<typeof mcpCredentialSchema>;
 
-/** Parses the MCP_CREDENTIALS JSON array: [{ token, subject, scopes }]. */
+/** Parses the MCP_CREDENTIALS JSON array: [{ token, subject, scopes, public? }]. */
 export const mcpCredentialsSchema = z
   .string()
   .transform((value, context) => {

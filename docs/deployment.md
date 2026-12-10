@@ -22,6 +22,14 @@ Services are reachable only on the tailnet, through Docktail:
 <!-- <<< module:frontend -->
 
 Nothing publishes a host port.
+<!-- >>> module:mcp -->
+<!-- >>> module:public-mcp -->
+
+The one exception to tailnet-only is `/mcp` on the public listener, reached
+through Traefik on Nexus over the shared `public-mcp` network. Deploy this stack
+on Nexus. See [Exposing MCP to the Claude apps](mcp.md#exposing-mcp-to-the-claude-apps).
+<!-- <<< module:public-mcp -->
+<!-- <<< module:mcp -->
 
 ## One-time setup
 

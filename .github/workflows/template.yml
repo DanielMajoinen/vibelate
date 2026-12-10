@@ -25,6 +25,8 @@ jobs:
           - frontend
           - deploy
           - database,mcp,deploy
+          - public-mcp
+          - database,mcp,public-mcp,deploy
           - database,mcp,home-assistant,frontend,deploy
     steps:
       - uses: actions/checkout@v5

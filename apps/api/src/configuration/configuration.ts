@@ -32,6 +32,10 @@ const environmentSchema = z.object({
   // >>> module:mcp
   MCP_CREDENTIALS: mcpCredentialsSchema,
   MCP_ALLOWED_ORIGINS: z.string().default(""),
+  // >>> module:public-mcp
+  // Second listener for the public reverse proxy; unset keeps MCP tailnet-only.
+  MCP_PUBLIC_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  // <<< module:public-mcp
   // <<< module:mcp
   // >>> module:home-assistant
   MQTT_URL: z.url().optional(),
@@ -56,6 +60,16 @@ export function loadConfiguration(environment: NodeJS.ProcessEnv) {
   if (production && env.MCP_CREDENTIALS.some((entry) => isPlaceholderToken(entry.token))) {
     throw new Error("MCP_CREDENTIALS must not contain placeholder tokens in production");
   }
+  // >>> module:public-mcp
+  if (env.MCP_PUBLIC_PORT !== undefined) {
+    if (env.MCP_PUBLIC_PORT === env.PORT) {
+      throw new Error("MCP_PUBLIC_PORT must differ from PORT");
+    }
+    if (production && !env.MCP_CREDENTIALS.some((entry) => entry.public)) {
+      throw new Error("MCP_PUBLIC_PORT requires at least one MCP credential marked public");
+    }
+  }
+  // <<< module:public-mcp
   // <<< module:mcp
   return {
     production,
@@ -70,6 +84,9 @@ export function loadConfiguration(environment: NodeJS.ProcessEnv) {
     mcpAllowedOrigins: env.MCP_ALLOWED_ORIGINS.split(",")
       .map((origin) => origin.trim())
       .filter(Boolean),
+    // >>> module:public-mcp
+    mcpPublicPort: env.MCP_PUBLIC_PORT,
+    // <<< module:public-mcp
     // <<< module:mcp
     // >>> module:home-assistant
     mqttUrl: env.MQTT_URL,

@@ -26,6 +26,12 @@ clients ──> api (NestJS) ──> optional: PostgreSQL · MQTT → Home Assis
 
 - `/mcp` on the API — MCP server for agents, reached through Aperture. See [docs/mcp.md](docs/mcp.md).
 
+<!-- >>> module:public-mcp -->
+
+- A second, public-only MCP listener behind Traefik on Nexus, for the Claude mobile and web apps. See [docs/mcp.md](docs/mcp.md#exposing-mcp-to-the-claude-apps).
+
+<!-- <<< module:public-mcp -->
+
 <!-- <<< module:mcp -->
 <!-- >>> module:frontend -->
 
