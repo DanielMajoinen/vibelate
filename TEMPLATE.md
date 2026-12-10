@@ -32,13 +32,14 @@ a whole; `pnpm template:init` removes the modules you don't want.
 The API (NestJS, health, metrics, structured logs, optional tracing) is always
 included. Everything else is opt-in:
 
-| Module           | Default | Adds                                                                                                                                                     |
-| ---------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `database`       | yes     | PostgreSQL 18 + Drizzle (`packages/database`), migrator image, Testcontainers integration tests. Without it the example feature uses in-memory storage.  |
-| `mcp`            | yes     | Stateless streamable-HTTP MCP endpoint at `/mcp` with scoped bearer tokens (`packages/nestjs-mcp`), ready to put behind Aperture.                        |
-| `home-assistant` | no      | MQTT discovery publisher (`packages/home-assistant`), an HA package with an offline alert, a dashboard card and a dev Mosquitto broker.                  |
-| `frontend`       | no      | Vite + React SPA (`apps/web`) served by Caddy, which proxies `/api`.                                                                                     |
-| `deploy`         | yes     | Digest-pinned GHCR release workflow, a Dockhand Git stack (`deploy/compose.yaml`) with Docktail tailnet labels, and an agent skill for first-time setup. |
+| Module           | Default | Adds                                                                                                                                                                                         |
+| ---------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `database`       | yes     | PostgreSQL 18 + Drizzle (`packages/database`), migrator image, Testcontainers integration tests. Without it the example feature uses in-memory storage.                                      |
+| `mcp`            | yes     | Stateless streamable-HTTP MCP endpoint at `/mcp` with scoped bearer tokens (`packages/nestjs-mcp`), ready to put behind Aperture.                                                            |
+| `public-mcp`     | no      | A second MCP listener serving only `/mcp` to credentials marked public, a `public-mcp` network and a Traefik route, so the Claude mobile and web apps can connect. Needs `mcp` and `deploy`. |
+| `home-assistant` | no      | MQTT discovery publisher (`packages/home-assistant`), an HA package with an offline alert, a dashboard card and a dev Mosquitto broker.                                                      |
+| `frontend`       | no      | Vite + React SPA (`apps/web`) served by Caddy, which proxies `/api`.                                                                                                                         |
+| `deploy`         | yes     | Digest-pinned GHCR release workflow, a Dockhand Git stack (`deploy/compose.yaml`) with Docktail tailnet labels, and an agent skill for first-time setup.                                     |
 
 `scripts/template/modules.json` is the source of truth for what each module owns.
 

@@ -2,12 +2,22 @@ import { describe, expect, it } from "vitest";
 
 import { authenticate, isPlaceholderToken, mcpCredentialsSchema } from "./credentials.js";
 
-const reader = { token: "r".repeat(32), subject: "reader", scopes: ["read"] };
-const writer = { token: "w".repeat(32), subject: "writer", scopes: ["read", "write"] };
+const reader = { token: "r".repeat(32), subject: "reader", scopes: ["read"], public: false };
+const writer = {
+  token: "w".repeat(32),
+  subject: "writer",
+  scopes: ["read", "write"],
+  public: false,
+};
 
 describe("MCP credentials", () => {
-  it("parses a JSON credential list", () => {
-    expect(mcpCredentialsSchema.parse(JSON.stringify([reader, writer]))).toEqual([reader, writer]);
+  it("parses a JSON credential list, tailnet-only unless marked public", () => {
+    const { public: _omitted, ...unmarked } = reader;
+    const remote = { ...reader, token: "p".repeat(32), public: true };
+    expect(mcpCredentialsSchema.parse(JSON.stringify([unmarked, remote]))).toEqual([
+      reader,
+      remote,
+    ]);
   });
 
   it("rejects malformed, short or duplicate tokens", () => {

@@ -1,0 +1,37 @@
+# Traefik route for this application's public MCP listener. Traefik on Nexus
+# (docker-stacks `stacks/web`) loads routes from its watched conf.d directory,
+# which is copied to the host by hand: commit this file to docker-stacks as
+# `stacks/web/traefik/conf.d/app-template.yml`, then copy it to the host.
+# See docs/mcp.md, "Exposing MCP to the Claude apps".
+#
+# Only exactly /mcp, only from Anthropic's outbound ranges, only over HTTPS.
+# Everything else on this host name gets Traefik's 404.
+http:
+  routers:
+    app-template-mcp:
+      rule: "Host(`app-template.d.majoinen.com`) && Path(`/mcp`)"
+      entrypoints:
+        - websecure
+      middlewares:
+        - app-template-anthropic-only
+        - app-template-mcp-rate-limit
+      service: app-template-mcp
+      tls:
+        certresolver: default
+  middlewares:
+    app-template-anthropic-only:
+      ipAllowList:
+        # Anthropic outbound IPv4 (https://platform.claude.com/docs/en/api/ip-addresses).
+        # *.d.majoinen.com has no AAAA record, so there is no IPv6 path.
+        sourceRange:
+          - 160.79.104.0/21
+          - 153.61.208.0/20
+    app-template-mcp-rate-limit:
+      rateLimit:
+        average: 10
+        burst: 30
+  services:
+    app-template-mcp:
+      loadBalancer:
+        servers:
+          - url: http://app-template-api:3001

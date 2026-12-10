@@ -19,6 +19,13 @@ and only the tools the caller's scopes allow are registered for it.
   containing `replace-me`. Generate one with `openssl rand -base64 48`.
 - Locally, the token `replace-me-local-development-token` has both scopes.
 
+<!-- >>> module:public-mcp -->
+
+- `public` (default `false`) allows the credential on the public listener. See
+  [Exposing MCP to the Claude apps](#exposing-mcp-to-the-claude-apps).
+
+<!-- <<< module:public-mcp -->
+
 Browser requests with an `Origin` header are rejected unless the origin is in
 `MCP_ALLOWED_ORIGINS` (comma-separated). Agents send no `Origin`.
 
@@ -64,3 +71,55 @@ Docktail Service `app-template-api`:
 
 The docker-stacks runbook (`stacks/docktail/README.md` → "Expose an MCP server
 through Aperture") is the canonical version of these steps.
+<!-- >>> module:public-mcp -->
+
+## Exposing MCP to the Claude apps
+
+The Claude mobile, web and desktop apps call custom connectors from Anthropic's
+cloud, so they cannot reach the tailnet. This module adds a second listener for
+the public Traefik on Nexus. Expose only applications whose data you are happy
+to have reachable from the internet behind a bearer token: never finances.
+
+```text
+Claude apps ──> Anthropic ──HTTPS──> Traefik (Nexus, :443)          tailnet
+                 outbound IPs        Host + Path(`/mcp`) only        clients
+                                     Anthropic IP allowlist             │
+                                     rate limit                         ▼
+                                        │ network public-mcp    api :3000 (everything)
+                                        └──────────────────────> api :3001 (only /mcp)
+```
+
+Isolation, from the edge in:
+
+1. **Traefik** routes exactly `Host(app-template.d.majoinen.com) && Path(/mcp)`,
+   only from [Anthropic's outbound IPv4 ranges](https://platform.claude.com/docs/en/api/ip-addresses),
+   rate-limited. Every other path is Traefik's 404.
+2. **The `public-mcp` Docker network** is shared only by Traefik and each exposed
+   application's `api` container. Databases and web containers never join it.
+3. **The public listener** (`MCP_PUBLIC_PORT`, 3001 in production) serves `/mcp`
+   and nothing else, and accepts only credentials with `"public": true`. A
+   tailnet token gets 401 there. Health, metrics and the REST API exist only on
+   port 3000.
+
+Give the public credential only the scopes the Claude apps need; keep
+destructive tools behind a tailnet-only scope.
+
+### Set up
+
+1. **Credential.** Add a credential with `"public": true` and a fresh token to
+   `MCP_CREDENTIALS` in the Dockhand stack environment before deploying; with
+   `MCP_PUBLIC_PORT` set, production refuses to start without one.
+2. **Network.** The first time, create the network on Nexus
+   (`docker network create public-mcp`) and add it to Traefik's networks in
+   docker-stacks `stacks/web/compose.yaml`. That push recreates Traefik.
+3. **Route.** Copy `deploy/traefik/public-mcp.yml` to docker-stacks as
+   `stacks/web/traefik/conf.d/app-template.yml` and merge it, then write it to the live `conf.d` on Nexus. Traefik watches that directory;
+   `conf.d` is not deployed from Git, so going public stays a deliberate step.
+4. **Connector.** In claude.ai, _Settings → Connectors → Add custom connector_:
+   URL `https://app-template.d.majoinen.com/mcp`, sign-in **API key**, sent as
+   **Authorization: Bearer**, with the public token. Connectors belong to your
+   Claude account; confirm it appears in the mobile app on first use.
+
+Requests from your own network are outside the allowlist and get 403; test
+through the connector, or locally against port 3001 with `MCP_PUBLIC_PORT=3001`.
+<!-- <<< module:public-mcp -->

@@ -27,6 +27,12 @@
         "apps/api/package.json": ["@app/nestjs-mcp", "@modelcontextprotocol/sdk"]
       }
     },
+    "public-mcp": {
+      "summary": "Second MCP listener for the Claude apps, behind the public Traefik on Nexus (only /mcp, only public credentials)",
+      "default": false,
+      "paths": ["deploy/traefik"],
+      "dependencies": {}
+    },
     "home-assistant": {
       "summary": "MQTT discovery publisher plus a Home Assistant package and dashboard card",
       "default": false,

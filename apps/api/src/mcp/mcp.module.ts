@@ -15,6 +15,12 @@ import { createMcpServer } from "./tools.js";
         credentials: config.mcpCredentials,
         allowedOrigins: config.mcpAllowedOrigins,
         createServer: (caller) => createMcpServer(items, caller),
+        // >>> module:public-mcp
+        publicListener:
+          config.mcpPublicPort === undefined
+            ? undefined
+            : { port: config.mcpPublicPort, host: config.host },
+        // <<< module:public-mcp
       }),
     }),
   ],

@@ -49,6 +49,16 @@ Give exact values, then wait for confirmation:
    `bearer_token` auth), a `<connector>/**` grant, a capability refresh and a
    Claude Code restart.
 
+<!-- >>> module:public-mcp -->
+
+4. Public MCP, only if the user confirms this application may be public (never
+   finances): follow "Exposing MCP to the Claude apps" in `docs/mcp.md`. You may
+   open the docker-stacks pull request (network and route) and, after it merges
+   and the user approves, write the route to Nexus's live `conf.d`. The user adds
+   the claude.ai connector with the public token.
+
+<!-- <<< module:public-mcp -->
+
 ## Troubleshooting
 
 - Pull fails with `unauthorized`: the host has no `ghcr.io` credential, or the

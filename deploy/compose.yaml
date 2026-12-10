@@ -58,6 +58,10 @@ services:
       # <<< module:database
       # >>> module:mcp
       MCP_CREDENTIALS: ${MCP_CREDENTIALS:?Set MCP_CREDENTIALS in the Dockhand stack environment}
+      # >>> module:public-mcp
+      # Serves only /mcp, only to credentials marked public. See docs/mcp.md.
+      MCP_PUBLIC_PORT: "3001"
+      # <<< module:public-mcp
       # <<< module:mcp
       # >>> module:home-assistant
       MQTT_URL: ${MQTT_URL:-}
@@ -70,6 +74,16 @@ services:
     # <<< module:database
     mem_limit: 512m
     pids_limit: 128
+    # >>> module:mcp
+    # >>> module:public-mcp
+    networks:
+      default: {}
+      # Shared only with the public Traefik on Nexus, which reaches this
+      # container as app-template-api:3001. Nothing else in the stack joins it.
+      public-mcp:
+        aliases: [app-template-api]
+    # <<< module:public-mcp
+    # <<< module:mcp
     labels:
       # Tailnet-only HTTPS via Docktail: https://app-template-api.<tailnet>.ts.net
       # Define the Service in the Tailscale console first (tcp:443, tag:container).
@@ -105,3 +119,9 @@ services:
 networks:
   default:
     name: app-template
+  # >>> module:mcp
+  # >>> module:public-mcp
+  public-mcp:
+    external: true
+  # <<< module:public-mcp
+  # <<< module:mcp
