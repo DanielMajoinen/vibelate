@@ -4,22 +4,22 @@ Read this policy before branching, committing, amending, splitting, stacking, pu
 
 ## Operating model
 
-- Use GitButler (`but`) for version-control inspection and write operations, including status, diffs, branching, committing, pushing, and history edits.
-- Use the installed GitButler skill as the source of truth for command recipes and syntax. Consult it before guessing flags, using `--help`, or translating Git habits directly.
+- Use Git for version-control inspection and write operations, including status, diffs, branching, committing, pushing, and history edits.
+- Use the GitHub CLI (`gh`) for pull requests, checks, and issues.
 - Assume multiple agents may be working in this repository. Do not move, amend, squash, discard, commit, push, or otherwise modify another agent's work unless the user asks.
-- Create and use a dedicated GitButler branch automatically for each task; do not work directly on the target branch. Commit only changes that belong to the session.
+- Create and use a dedicated branch automatically for each task; do not work directly on the target branch. Commit only changes that belong to the session.
 - Push and open the task's pull request as part of the normal shipping workflow.
 - Keep commit messages and pull request descriptions succinct: explain what changed, why it changed, and any important decision.
 
 ## Commit selected changes
 
-For requests to commit only specific changes on a new branch, follow the selected-changes fast path in the GitButler skill. After the commit succeeds, stop and summarize; inspect status or diffs again only when the command output omits information the task needs.
+For requests to commit only specific changes on a new branch, create the branch, stage only the selected paths or hunks (`git add <paths>` or `git add -p`), and commit. After the commit succeeds, stop and summarize; inspect status or diffs again only when the command output omits information the task needs.
 
 ## Amend local fixes into the right commits
 
 - Amend a small cleanup or follow-up fix into an unpublished local commit when the change clearly belongs with that commit's intent.
 - Create a separate fixup commit only when the user asks.
-- Use GitButler to move the relevant changes into the commit where they belong.
+- Use `git commit --fixup` with `git rebase --autosquash` to move the relevant changes into the commit where they belong.
 - Ask before rewriting pushed, reviewed, shared, or ambiguous history.
 
 ## Split unrelated changes into separate commits
@@ -42,7 +42,7 @@ Use Gitflow-style names for branch names only; this does not imply adopting the 
 - If the session depends on another in-flight branch, stack its branch on top of that dependency instead of mixing the changes.
 - In a stack, put commits on the branch where they belong.
 - Ask before moving commits onto lower, pushed, reviewed, or shared branches.
-- Use `but move` for branch stacking and restacking. Do not recreate branches to simulate stacking.
+- Branch each layer from the one below it, and restack with `git rebase --update-refs` when a lower branch changes. Do not recreate branches to simulate stacking.
 
 ## Write commit messages
 
@@ -52,13 +52,13 @@ Follow the `type(scope): summary` convention.
 
 - Commit after a working checkpoint, when the requested change is complete and relevant checks have passed or been reported.
 - Treat checkpoint commits as local savepoints, not final review history.
-- When the user asks to tidy history, use GitButler to squash, reword, and move changes between commits where appropriate.
+- When the user asks to tidy history, use Git to squash, reword, and move changes between commits where appropriate.
 - Tidy only unpublished local history unless the user explicitly authorizes changing pushed or shared history.
 
 ## Publish through a pull request
 
-- Create the task's pull request automatically when the work reaches a reviewable checkpoint. Follow the GitButler skill's pull-request recipe so the branch is pushed and the pull request is created in one operation.
-- Use `but pr` for pull-request creation and stack-aware management; do not land directly onto the target branch.
+- Create the task's pull request automatically when the work reaches a reviewable checkpoint. Push the branch with `git push -u`, then create the pull request with `gh pr create`.
+- For a stacked branch, set the pull request's base to the branch below it. Do not land directly onto the target branch.
 - Provide a meaningful, succinct title and description rather than relying on branch-name defaults.
 - Include relevant GitHub issue references in the description so GitHub can associate the work with those issues.
 
