@@ -44,7 +44,7 @@ jobs:
       - name: Check the initialised project
         working-directory: ${{ runner.temp }}/project
         run: |
-          if grep -rIn --exclude-dir=node_modules --exclude=pnpm-lock.yaml -e '>>> ' -e '<<< ' -e 'app-template' -e 'app_template' -e 'App Template' .; then
+          if grep -rIn --exclude-dir=node_modules --exclude=pnpm-lock.yaml --exclude=.template.json -e '>>> ' -e '<<< ' -e 'app-template' -e 'app_template' -e 'App Template' .; then
             echo "::error::Template residue found"
             exit 1
           fi

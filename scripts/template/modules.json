@@ -68,7 +68,8 @@
     }
   },
   "template": {
-    "$comment": "Always removed by init: template-only files.",
+    "$comment": "Always removed by init: template-only files. `repository` is recorded in each project's .template.json so `pnpm template:update` knows where to fetch template changes from.",
+    "repository": "https://github.com/DanielMajoinen/app-template.git",
     "paths": ["TEMPLATE.md", "scripts/template", ".github/workflows/template.yml"]
   },
   "names": {
