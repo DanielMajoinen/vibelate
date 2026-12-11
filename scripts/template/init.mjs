@@ -17,6 +17,7 @@ const SKIPPED_FILES = new Set(["pnpm-lock.yaml"]);
 const BINARY_EXTENSIONS = /\.(png|jpe?g|gif|ico|webp|woff2?|ttf|zip|gz)$/i;
 const MARKER = /(>>>|<<<)\s+(template|!?module:[a-z-]+)/;
 const SLUG = /^[a-z][a-z0-9-]*[a-z0-9]$/;
+export const RECORD_FILE = ".template.json";
 
 export function parseArguments(argv) {
   const options = { install: true, dryRun: false, yes: false };
@@ -170,6 +171,18 @@ export function initialise(root, options) {
     const original = readFileSync(path, "utf8");
     const updated = rename(applyMarkers(original, selected, relative(root, path)), names);
     if (updated !== original && !options.dryRun) writeFileSync(path, updated);
+  }
+
+  // Lets `pnpm template:update` replay init on newer template commits later.
+  const record = {
+    repository: manifest.template.repository,
+    name: names.slug,
+    title: names.title,
+    modules: [...selected],
+  };
+  log.push(`write ${RECORD_FILE}`);
+  if (!options.dryRun) {
+    writeFileSync(join(root, RECORD_FILE), `${JSON.stringify(record, null, 2)}\n`);
   }
 
   return { names, selected: [...selected], dropped, log };

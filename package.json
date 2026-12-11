@@ -23,6 +23,7 @@
     "//>>> template": "",
     "template:init": "node scripts/template/init.mjs",
     "//<<< template": "",
+    "template:update": "node scripts/template-update/update.mjs",
     "stack:up": "docker compose up -d --build --wait",
     "stack:down": "docker compose down",
     "format": "oxfmt",
