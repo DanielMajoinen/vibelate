@@ -51,9 +51,20 @@ included. Everything else is opt-in:
 - Strips module blocks from every text file (see below).
 - Renames `app-template`, `App Template` and `app_template` to your project's name.
 - Runs `pnpm install` to refresh the lockfile, then `pnpm format`.
+- Writes `.template.json` with the template repository, name and modules.
 
-Init is one-way: improvements to the template do not flow into existing
-projects automatically. Port them by hand, or diff against the template.
+## Updating projects
+
+Projects pull template changes with `pnpm template:update`
+(`scripts/template-update`, which init keeps). It replays init with the
+project's recorded answers on the template commit the project last took and on
+the newest one, then three-way merges the difference into the project. The
+first run finds the starting commit by matching the project's initial commit
+to the template's history; pass `--from <commit>` if the project did not start
+from an untouched copy. Because updates replay init, keep `init.mjs` able to
+initialise any commit with the same answers, and avoid renaming or moving
+module files without need: a project's edits to a moved file show up as
+conflicts.
 
 ## Maintaining the template
 

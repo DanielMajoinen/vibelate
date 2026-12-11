@@ -131,3 +131,19 @@ Merging to `main` publishes images to GHCR and opens a `deploy: release …` pul
 request that pins them by digest. Merging that pull request deploys. See
 [docs/deployment.md](docs/deployment.md).
 <!-- <<< module:deploy -->
+
+## Template updates
+
+This project was made from a template. `.template.json` records the template
+commit it is up to date with and the modules it was set up with. To bring in
+template fixes, start from a clean branch and run:
+
+```sh
+pnpm template:update            # or --dry-run to see what would change
+```
+
+It sets up the old and new template commits with the same modules and merges
+the difference into this project, keeping your own edits. Where both changed
+the same lines it leaves conflict markers to resolve. Files you removed, such
+as the example feature, are left alone. List paths to skip under `"ignore"` in
+`.template.json` (end a directory with `/`).
