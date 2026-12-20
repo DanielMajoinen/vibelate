@@ -65,6 +65,12 @@
         ".claude/skills/homelab-deploy"
       ],
       "dependencies": {}
+    },
+    "runner": {
+      "summary": "Self-hosted GitHub Actions runners for this repository as a Dockhand stack, named after the app",
+      "default": true,
+      "paths": [".github/runner", "docs/runner.md"],
+      "dependencies": {}
     }
   },
   "template": {

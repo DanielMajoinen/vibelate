@@ -1,11 +1,14 @@
 name: CI
 
+# Pushes to main run CI through the Release workflow, not here: running both
+# doubles the jobs on a home runner, where they compete for its CPUs.
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_call:
 
+# Where jobs run: the RUNS_ON repository variable, as JSON. Set it to
+# ["self-hosted","app-template"] for the app's home runners (no Actions
+# minutes; see docs/runner.md); unset, jobs use ubuntu-latest.
 permissions:
   contents: read
 
@@ -15,7 +18,7 @@ concurrency:
 
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
@@ -34,7 +37,7 @@ jobs:
   # >>> module:database
 
   integration:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
@@ -49,10 +52,12 @@ jobs:
   # <<< module:database
 
   images:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+      # Home runners have Docker and Buildx but not the Compose plugin.
+      - uses: docker/setup-compose-action@v1
       - uses: docker/setup-buildx-action@v3
       - name: Validate Compose files
         run: |
@@ -60,6 +65,9 @@ jobs:
           # >>> module:deploy
           docker compose --env-file deploy/.env.example -f deploy/compose.yaml config --quiet
           # <<< module:deploy
+          # >>> module:runner
+          docker compose --env-file .github/runner/.env.example -f .github/runner/compose.yaml config --quiet
+          # <<< module:runner
       - name: Build runtime images
         run: |
           # Every `FROM ... AS <target>` stage that ships an image.

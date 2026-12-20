@@ -28,6 +28,8 @@ jobs:
           - public-mcp
           - database,mcp,public-mcp,deploy
           - database,mcp,home-assistant,frontend,deploy
+          - runner
+          - database,mcp,public-mcp,frontend,deploy,runner
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v5
@@ -52,3 +54,4 @@ jobs:
           pnpm build
           docker compose config --quiet
           if [ -f deploy/compose.yaml ]; then pnpm deploy:check; fi
+          if [ -f .github/runner/compose.yaml ]; then pnpm runner:check; fi
