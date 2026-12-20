@@ -90,3 +90,105 @@ describe("McpModule", () => {
     await expect(fetch(`${publicUrl}/mcp`)).rejects.toThrow();
   });
 });
+
+async function start(
+  createServer: () => McpServer,
+): Promise<{ app: INestApplication; publicUrl: string }> {
+  const moduleRef = await Test.createTestingModule({
+    imports: [
+      McpModule.forRoot({
+        credentials: [remote],
+        createServer,
+        publicListener: { port: 0, host: "127.0.0.1" },
+      }),
+    ],
+  }).compile();
+  const app = moduleRef.createNestApplication({ logger: false });
+  await app.listen(0, "127.0.0.1");
+  const address = app.get(PublicMcpListener).address();
+  if (!address) throw new Error("Public listener did not start");
+  return { app, publicUrl: `http://127.0.0.1:${address.port}` };
+}
+
+describe("McpModule failure handling", () => {
+  it("answers 500 when createServer throws", async () => {
+    const { app, publicUrl } = await start(() => {
+      throw new Error("boom");
+    });
+    try {
+      const response = await call(`${publicUrl}/mcp`, remote.token);
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual({ error: "MCP request failed" });
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("does not leak an unhandled rejection when closing the server fails", async () => {
+    const unhandled: Error[] = [];
+    const onUnhandled = (error: Error): void => {
+      unhandled.push(error);
+    };
+    process.on("unhandledRejection", onUnhandled);
+    const { app, publicUrl } = await start(() => {
+      const server = new McpServer({ name: "test", version: "0.0.0" });
+      server.close = () => Promise.reject(new Error("close failed"));
+      return server;
+    });
+    try {
+      expect((await call(`${publicUrl}/mcp`, remote.token)).status).toBe(200);
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+      await app.close();
+    }
+  });
+
+  it("drains an in-flight request on shutdown", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let started: () => void = () => undefined;
+    const running = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const { app, publicUrl } = await start(() => {
+      const server = new McpServer({ name: "test", version: "0.0.0" });
+      server.registerTool("slow", { description: "Waits for the gate" }, async () => {
+        started();
+        await gate;
+        return { content: [{ type: "text", text: "done" }] };
+      });
+      return server;
+    });
+    const pending = fetch(`${publicUrl}/mcp`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        authorization: `Bearer ${remote.token}`,
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "slow", arguments: {} },
+      }),
+    });
+    await running;
+    let shutDown = false;
+    const closing = app.close().then(() => {
+      shutDown = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(shutDown).toBe(false);
+    release();
+    const response = await pending;
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("done");
+    await closing;
+    expect(shutDown).toBe(true);
+  });
+});

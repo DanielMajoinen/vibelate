@@ -18,7 +18,8 @@ export class HealthController {
   async ready(
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ status: "ok" | "unavailable" }> {
-    if (await checkReadiness(this.options.readinessChecks ?? [])) return { status: "ok" };
+    if (await checkReadiness(this.options.readinessChecks ?? [], this.options.timeoutMs))
+      return { status: "ok" };
     response.status(HttpStatus.SERVICE_UNAVAILABLE);
     return { status: "unavailable" };
   }

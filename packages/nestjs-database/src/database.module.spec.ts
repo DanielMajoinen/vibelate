@@ -50,6 +50,7 @@ describe("DatabaseModule", () => {
 
     await context.close();
     expect(end).toHaveBeenCalledOnce();
+    expect(end).toHaveBeenCalledWith({ timeout: 5 });
   });
 
   it("resolves asynchronous options through dependency injection", async () => {

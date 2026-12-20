@@ -1,3 +1,4 @@
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { Request, Response } from "express";
@@ -33,19 +34,24 @@ export class McpRequestHandler {
       response.status(405).json({ error: "Method not allowed" });
       return;
     }
-    const server = this.options.createServer(caller);
-    const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: undefined,
-      enableJsonResponse: true,
-    });
+    let server: McpServer | undefined;
     try {
+      server = this.options.createServer(caller);
+      const transport = new StreamableHTTPServerTransport({
+        sessionIdGenerator: undefined,
+        enableJsonResponse: true,
+      });
       await server.connect(transport);
       await transport.handleRequest(request, response, request.body);
     } catch {
       this.logger.error(`MCP request failed (${audience}, ${caller.subject})`);
       if (!response.headersSent) response.status(500).json({ error: "MCP request failed" });
     } finally {
-      await server.close();
+      try {
+        await server?.close();
+      } catch {
+        this.logger.warn(`MCP server cleanup failed (${audience}, ${caller.subject})`);
+      }
     }
   }
 }

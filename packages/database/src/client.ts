@@ -7,6 +7,8 @@ export function createDatabase(databaseUrl: string) {
   const client = postgres(databaseUrl, {
     max: 10,
     prepare: false,
+    connect_timeout: 10,
+    idle_timeout: 20,
   });
 
   return {

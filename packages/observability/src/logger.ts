@@ -19,6 +19,7 @@ export interface LoggerOptions {
 }
 
 const REDACTED = "[REDACTED]";
+const CIRCULAR = "[Circular]";
 const SENSITIVE_KEY = /(body|secret|token|password|authorization|description|reference)/i;
 
 export class StructuredLogger {
@@ -81,7 +82,7 @@ function sanitizeFields(fields: LogFields): LogFields {
   );
 }
 
-function sanitize(value: LogValue, key?: string): LogValue {
+function sanitize(value: LogValue, key?: string, seen: Set<LogValue> = new Set()): LogValue {
   if (key && SENSITIVE_KEY.test(key)) {
     return REDACTED;
   }
@@ -92,15 +93,27 @@ function sanitize(value: LogValue, key?: string): LogValue {
     return value.toString();
   }
   if (Array.isArray(value)) {
-    return value.map((item) => sanitize(item));
+    if (seen.has(value)) return CIRCULAR;
+    seen.add(value);
+    try {
+      return value.map((item) => sanitize(item, undefined, seen));
+    } finally {
+      seen.delete(value);
+    }
   }
   if (isLogRecord(value)) {
-    return Object.fromEntries(
-      Object.entries(value).map(([entryKey, entryValue]) => [
-        entryKey,
-        sanitize(entryValue, entryKey),
-      ]),
-    );
+    if (seen.has(value)) return CIRCULAR;
+    seen.add(value);
+    try {
+      return Object.fromEntries(
+        Object.entries(value).map(([entryKey, entryValue]) => [
+          entryKey,
+          sanitize(entryValue, entryKey, seen),
+        ]),
+      );
+    } finally {
+      seen.delete(value);
+    }
   }
   return value;
 }
