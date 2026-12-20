@@ -38,7 +38,7 @@ included. Everything else is opt-in:
 | `mcp`            | yes     | Stateless streamable-HTTP MCP endpoint at `/mcp` with scoped bearer tokens (`packages/nestjs-mcp`), ready to put behind Aperture.                                                            |
 | `public-mcp`     | no      | A second MCP listener serving only `/mcp` to credentials marked public, a `public-mcp` network and a Traefik route, so the Claude mobile and web apps can connect. Needs `mcp` and `deploy`. |
 | `home-assistant` | no      | MQTT discovery publisher (`packages/home-assistant`), an HA package with an offline alert, a dashboard card and a dev Mosquitto broker.                                                      |
-| `frontend`       | no      | Vite + React SPA (`apps/web`) served by Caddy, which proxies `/api`.                                                                                                                         |
+| `frontend`       | no      | Vite + React web app (`apps/web`) on the shared app shell and Saffron theme (`packages/ui`), served by Caddy, which proxies `/api`. Installs on a phone's home screen.                       |
 | `deploy`         | yes     | Digest-pinned GHCR release workflow, a Dockhand Git stack (`deploy/compose.yaml`) with Docktail tailnet labels, and an agent skill for first-time setup.                                     |
 
 `scripts/template/modules.json` is the source of truth for what each module owns.

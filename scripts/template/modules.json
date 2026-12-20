@@ -49,9 +49,9 @@
       }
     },
     "frontend": {
-      "summary": "Vite + React single-page app served by Caddy, proxying /api to the API",
+      "summary": "Vite + React app on the shared app shell and Saffron theme (packages/ui), served by Caddy, proxying /api to the API",
       "default": false,
-      "paths": ["apps/web"],
+      "paths": ["apps/web", "packages/ui", "docs/ui.md"],
       "dependencies": {}
     },
     "deploy": {

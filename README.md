@@ -35,7 +35,7 @@ clients ──> api (NestJS) ──> optional: PostgreSQL · MQTT → Home Assis
 <!-- <<< module:mcp -->
 <!-- >>> module:frontend -->
 
-- `apps/web` — Vite + React single-page app, served by Caddy, which proxies `/api` to the API.
+- `apps/web` — Vite + React web app on the shared app shell and Saffron theme (`packages/ui`), served by Caddy, which proxies `/api` to the API. See [docs/ui.md](docs/ui.md).
 
 <!-- <<< module:frontend -->
 <!-- >>> module:database -->

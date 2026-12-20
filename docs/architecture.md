@@ -38,6 +38,11 @@ enforces these rules:
 - `nestjs-health` (adapter) — `/health/live` and `/health/ready` with pluggable checks
 - `nestjs-runtime` (adapter) — Bounded graceful shutdown on SIGINT/SIGTERM
 
+<!-- >>> module:frontend -->
+
+- `ui` (neutral) — React app shell, components, live-update hook and themes for `apps/web`; see [ui.md](ui.md)
+
+<!-- <<< module:frontend -->
 <!-- >>> module:database -->
 
 - `database` (neutral) — Drizzle schema, client and migrator
