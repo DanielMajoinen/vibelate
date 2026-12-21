@@ -41,7 +41,9 @@ services:
     <<: *hardening
     image: ghcr.io/danielmajoinen/app-template-migrator:unreleased # pin:migrator
     environment:
-      DATABASE_URL: postgres://app_template:${POSTGRES_PASSWORD}@postgres:5432/app_template
+      # The password goes in PGPASSWORD, not the URL, so characters such as @ or / in it work.
+      DATABASE_URL: postgres://app_template@postgres:5432/app_template
+      PGPASSWORD: ${POSTGRES_PASSWORD}
     depends_on:
       postgres: { condition: service_healthy }
     restart: "no"
@@ -54,7 +56,8 @@ services:
     environment:
       NODE_ENV: production
       # >>> module:database
-      DATABASE_URL: postgres://app_template:${POSTGRES_PASSWORD}@postgres:5432/app_template
+      DATABASE_URL: postgres://app_template@postgres:5432/app_template
+      PGPASSWORD: ${POSTGRES_PASSWORD}
       # <<< module:database
       # >>> module:mcp
       MCP_CREDENTIALS: ${MCP_CREDENTIALS:?Set MCP_CREDENTIALS in the Dockhand stack environment}

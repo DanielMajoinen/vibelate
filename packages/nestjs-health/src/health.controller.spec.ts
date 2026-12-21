@@ -54,4 +54,48 @@ describe("HealthController", () => {
     expect(result).toEqual({ status: "unavailable" });
     expect(status).toBe(503);
   });
+
+  it("reports unavailable when a readiness check hangs past the timeout", async () => {
+    let status = 200;
+    const controller = new HealthController({
+      timeoutMs: 20,
+      readinessChecks: [{ check: () => new Promise<void>(() => undefined) }],
+    });
+
+    // SAFETY: The response double implements the status method consumed by the controller.
+    const result = await controller.ready({ status: (code: number) => (status = code) } as never);
+
+    expect(result).toEqual({ status: "unavailable" });
+    expect(status).toBe(503);
+  });
+
+  it("ignores a check that rejects after the timeout", async () => {
+    const unhandled: Error[] = [];
+    const onUnhandled = (error: Error): void => {
+      unhandled.push(error);
+    };
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      const controller = new HealthController({
+        timeoutMs: 10,
+        readinessChecks: [
+          {
+            check: () =>
+              new Promise<void>((_resolve, reject) => {
+                setTimeout(() => reject(new Error("late")), 40);
+              }),
+          },
+        ],
+      });
+
+      // SAFETY: The response double implements the status method consumed by the controller.
+      const result = await controller.ready({ status: () => undefined } as never);
+      expect(result).toEqual({ status: "unavailable" });
+
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+  });
 });

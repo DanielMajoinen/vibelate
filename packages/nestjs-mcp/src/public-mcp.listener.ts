@@ -14,6 +14,8 @@ import express, { type ErrorRequestHandler } from "express";
 import { McpRequestHandler } from "./mcp-request.handler.js";
 import { MCP_MODULE_OPTIONS, type McpModuleOptions } from "./mcp.options.js";
 
+const SHUTDOWN_GRACE_MS = 5_000;
+
 /**
  * Serves `/mcp`, and nothing else, on a separate port for the public reverse
  * proxy. Health, metrics and the REST API stay on the tailnet listener even if
@@ -37,12 +39,16 @@ export class PublicMcpListener implements OnApplicationBootstrap, OnApplicationS
     app.disable("x-powered-by");
     app.use(express.json({ limit: "1mb" }));
     app.all("/mcp", (request, response) => {
-      void this.handler.handle(request, response, "public");
+      this.handler.handle(request, response, "public").catch(() => {
+        this.logger.error("Public MCP request failed");
+        if (!response.headersSent) response.status(500).json({ error: "Internal server error" });
+      });
     });
     app.use((_request, response) => {
       response.status(404).json({ error: "Not found" });
     });
     const rejectMalformed: ErrorRequestHandler = (_error, _request, response, _next) => {
+      if (response.headersSent) return;
       response.status(400).json({ error: "Malformed request" });
     };
     app.use(rejectMalformed);
@@ -60,8 +66,15 @@ export class PublicMcpListener implements OnApplicationBootstrap, OnApplicationS
     this.server = undefined;
     const closed = once(server, "close");
     server.close();
-    server.closeAllConnections();
-    await closed;
+    // Let in-flight requests finish; force the rest closed if they hang.
+    server.closeIdleConnections();
+    const timer = setTimeout(() => server.closeAllConnections(), SHUTDOWN_GRACE_MS);
+    timer.unref();
+    try {
+      await closed;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /** The bound address, or undefined when the public listener is disabled. */

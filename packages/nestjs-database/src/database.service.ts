@@ -16,6 +16,6 @@ export class DatabaseService implements OnApplicationShutdown {
   }
 
   async onApplicationShutdown(): Promise<void> {
-    await this.client.end();
+    await this.client.end({ timeout: 5 });
   }
 }
