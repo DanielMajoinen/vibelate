@@ -33,6 +33,12 @@ jobs:
       - run: pnpm architecture:check
       - run: pnpm typecheck
       - run: pnpm test
+      - name: The development server starts
+        run: |
+          timeout 60 pnpm dev &
+          server=$!
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:3000/health/live
+          kill "$server"
       - run: pnpm build
   # >>> module:database
 

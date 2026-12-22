@@ -51,7 +51,11 @@ const environmentSchema = z.object({
 
 export type AppConfig = ReturnType<typeof loadConfiguration>;
 
-export function loadConfiguration(environment: NodeJS.ProcessEnv) {
+export function loadConfiguration(processEnvironment: NodeJS.ProcessEnv) {
+  // Compose passes an unset optional variable as an empty string (`${MQTT_URL:-}`).
+  const environment = Object.fromEntries(
+    Object.entries(processEnvironment).filter(([, value]) => value !== ""),
+  );
   const production = environment.NODE_ENV === "production";
   const env = environmentSchema.parse(
     production ? environment : { ...DEVELOPMENT_DEFAULTS, ...environment },

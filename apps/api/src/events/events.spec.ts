@@ -155,7 +155,7 @@ describe("EventsController", () => {
     for (const res of responses) controller.stream(new ClosableRequest(), res);
     expect(vi.getTimerCount()).toBe(2);
 
-    controller.onApplicationShutdown();
+    controller.beforeApplicationShutdown();
 
     expect(responses.map((res) => res.writableEnded)).toEqual([true, true]);
     expect(vi.getTimerCount()).toBe(0);
@@ -169,7 +169,7 @@ describe("EventsController", () => {
     const res = new RecordingResponse();
     controller.stream(new ClosableRequest(), res);
 
-    service.onApplicationShutdown();
+    service.beforeApplicationShutdown();
 
     expect(res.writableEnded).toBe(true);
     expect(vi.getTimerCount()).toBe(0);

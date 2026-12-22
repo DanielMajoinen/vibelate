@@ -1,4 +1,4 @@
-import { Injectable, type OnApplicationShutdown } from "@nestjs/common";
+import { type BeforeApplicationShutdown, Injectable } from "@nestjs/common";
 import { type Observable, Subject } from "rxjs";
 
 export interface LiveChangeEvent {
@@ -9,7 +9,7 @@ export interface LiveChangeEvent {
 
 /** Tells connected browsers which part of the app changed so they can refetch. */
 @Injectable()
-export class EventsService implements OnApplicationShutdown {
+export class EventsService implements BeforeApplicationShutdown {
   private readonly events = new Subject<LiveChangeEvent>();
 
   emit(topic: string): void {
@@ -20,8 +20,11 @@ export class EventsService implements OnApplicationShutdown {
     return this.events.asObservable();
   }
 
-  /** Ends every stream, so connected phones are let go when the app stops. */
-  onApplicationShutdown(): void {
+  /**
+   * Ends every stream, so connected phones are let go when the app stops. This
+   * must happen before Nest closes the HTTP server, which waits for them.
+   */
+  beforeApplicationShutdown(): void {
     this.events.complete();
   }
 }

@@ -18,6 +18,9 @@ export interface MqttConnectionOptions {
   will: { topic: string; payload: string };
 }
 
+/** How long a connected client may spend delivering its last messages before it is cut off. */
+const END_GRACE_MS = 2_000;
+
 /** Connects lazily and reconnects forever; publishes are queued while offline. */
 export function connectMqtt(options: MqttConnectionOptions): MqttConnection {
   const client = mqtt.connect(options.url, {
@@ -48,7 +51,25 @@ export function connectMqtt(options: MqttConnectionOptions): MqttConnection {
       client.on("message", (topic, payload) => listener(topic, payload.toString("utf8")));
     },
     end: async () => {
-      await client.endAsync();
+      // A graceful end waits for every queued message to be acknowledged, which
+      // never happens while the broker is unreachable.
+      if (!client.connected) {
+        await client.endAsync(true);
+        return;
+      }
+      let timer: NodeJS.Timeout | undefined;
+      const deadline = new Promise<void>((resolve) => {
+        timer = setTimeout(() => {
+          // An ending client never reconnects, so closing its socket finishes it.
+          client.stream.destroy();
+          resolve();
+        }, END_GRACE_MS);
+      });
+      try {
+        await Promise.race([client.endAsync(), deadline]);
+      } finally {
+        clearTimeout(timer);
+      }
     },
   };
 }
