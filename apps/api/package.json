@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "start:dev": "NODE_OPTIONS=--conditions=development tsx watch src/main.ts",
+    "start:dev": "NODE_OPTIONS=--conditions=development tsx watch --tsconfig ../../tsconfig.base.json src/main.ts",
     "start:prod": "node dist/main.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "pnpm run test:unit",
