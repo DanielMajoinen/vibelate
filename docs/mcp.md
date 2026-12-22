@@ -36,7 +36,9 @@ Browser requests with an `Origin` header are rejected unless the origin is in
    caveats an agent must know.
 3. Set annotations: `readOnlyHint: true` for reads; `destructiveHint` and
    `idempotentHint` for writes.
-4. Validate input with zod, bound list sizes, and return JSON text.
+4. Validate input with zod, bound list sizes, and return JSON text. A call may
+   hold at most `maxToolInputElements` (`apps/api/src/mcp/tools.ts`) array
+   elements and object keys; raise it if a tool needs more.
 5. Extend `apps/api/test/app.spec.ts` if it changes the tool list.
 
 ## Local testing
