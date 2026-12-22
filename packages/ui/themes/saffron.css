@@ -1,0 +1,178 @@
+/*
+ * Saffron: the app template's first theme, taken from Pasta La Vista.
+ *
+ * Warm Paper for light screens and Ink for dark ones, Saffron highlights, big
+ * tight Bricolage Grotesque headlines over Inter, generous rounded corners and
+ * a floating frosted-glass tab bar. See docs/ui.md for the tokens and how to
+ * make another theme.
+ *
+ * Import it after Tailwind in the app's stylesheet:
+ *
+ *   @import "tailwindcss";
+ *   @import "@app/ui/themes/saffron.css";
+ */
+
+/* Self-hosted: Vite bundles the font files, so no request leaves the tailnet. */
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
+@import "@fontsource-variable/inter";
+
+/* Let Tailwind see the classes the shared components use. */
+@source "../src";
+
+/* Dark screens put `dark` on <html>; see useDocumentTone. */
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-heading: "Bricolage Grotesque Variable", system-ui, sans-serif;
+
+  /* The palette. Use these for accents and per-item colours. */
+  --color-ink: #17110e;
+  --color-paper: #f3f1ee;
+  --color-cream: #fff4e6;
+  --color-saffron: #f4b942;
+  --color-orange: #e8742c;
+  --color-tomato: #c8432a;
+  --color-plum: #6b3a5e;
+  --color-basil: #3e7a4c;
+  --color-sky: #8cc0e0;
+  --color-pink: #f7c6d0;
+  --color-warning: #b3361e;
+
+  /* Screen headline: Bricolage 46px, 800, line-height 0.98, -1.6px. */
+  --text-headline: 46px;
+  --text-headline--line-height: 0.98;
+  --text-headline--letter-spacing: -1.6px;
+  --text-headline--font-weight: 800;
+
+  /* Wordmark: Bricolage 17px, 800. */
+  --text-wordmark: 17px;
+  --text-wordmark--line-height: 1.2;
+  --text-wordmark--letter-spacing: -0.3px;
+  --text-wordmark--font-weight: 800;
+
+  --radius-card: 30px;
+  --radius-tab-bar: 32px;
+  --radius-tab: 26px;
+
+  --shadow-tab-bar: 0 10px 30px rgb(40 25 15 / 0.16);
+  --shadow-tab-bar-dark: 0 10px 30px rgb(0 0 0 / 0.35);
+}
+
+/* Component tokens (shadcn/ui names), mapped onto the palette below. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-wordmark-dot: var(--wordmark-dot);
+  --color-chip: var(--chip);
+  --color-chip-foreground: var(--chip-foreground);
+  --color-tab-bar: var(--tab-bar);
+  --color-tab-bar-border: var(--tab-bar-border);
+  --color-tab-foreground: var(--tab-foreground);
+  --color-tab-active: var(--tab-active);
+  --color-tab-active-foreground: var(--tab-active-foreground);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Paper: the light tone. */
+:root {
+  --radius: 18px;
+  --background: #f3f1ee;
+  --foreground: #17110e;
+  --card: #ffffff;
+  --card-foreground: #17110e;
+  --popover: #ffffff;
+  --popover-foreground: #17110e;
+  --primary: #17110e;
+  --primary-foreground: #ffffff;
+  --secondary: #ffffff;
+  --secondary-foreground: #17110e;
+  --muted: #e9e5e0;
+  --muted-foreground: #5c524b;
+  --accent: #f4b942;
+  --accent-foreground: #17110e;
+  --destructive: #b3361e;
+  --border: rgb(23 17 14 / 0.1);
+  --input: rgb(23 17 14 / 0.14);
+  --ring: #f4b942;
+  --wordmark-dot: #c8432a;
+  --chip: #ffffff;
+  --chip-foreground: #17110e;
+  --tab-bar: rgb(255 255 255 / 0.74);
+  --tab-bar-border: rgb(255 255 255 / 0.9);
+  --tab-foreground: #4a403a;
+  --tab-active: #17110e;
+  --tab-active-foreground: #ffffff;
+}
+
+/* Ink: the dark tone. */
+.dark {
+  --background: #17110e;
+  --foreground: #ffffff;
+  --card: #2a221d;
+  --card-foreground: #ffffff;
+  --popover: #2a221d;
+  --popover-foreground: #ffffff;
+  --primary: #ffffff;
+  --primary-foreground: #17110e;
+  --secondary: rgb(255 255 255 / 0.1);
+  --secondary-foreground: #ffffff;
+  --muted: rgb(255 255 255 / 0.1);
+  --muted-foreground: #e9dfd6;
+  --accent: #f4b942;
+  --accent-foreground: #17110e;
+  --destructive: #e8742c;
+  --border: rgb(255 255 255 / 0.14);
+  --input: rgb(255 255 255 / 0.18);
+  --ring: #f4b942;
+  --wordmark-dot: #f4b942;
+  --chip: rgb(255 255 255 / 0.1);
+  --chip-foreground: #e9dfd6;
+  --tab-bar: rgb(52 42 36 / 0.72);
+  --tab-bar-border: rgb(255 255 255 / 0.14);
+  --tab-foreground: #e9dfd6;
+  --tab-active: #ffffff;
+  --tab-active-foreground: #17110e;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply bg-background font-sans text-foreground antialiased;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    /* App-like: scroll, but no pinch or double-tap zoom. */
+    touch-action: pan-x pan-y;
+  }
+  body {
+    @apply min-h-dvh bg-background;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}

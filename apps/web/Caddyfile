@@ -6,6 +6,12 @@
 :8080 {
   encode zstd gzip
 
+  handle /api/events {
+    reverse_proxy {$API_UPSTREAM:api:3000} {
+      flush_interval -1
+    }
+  }
+
   handle /api/* {
     reverse_proxy {$API_UPSTREAM:api:3000}
   }

@@ -9,6 +9,7 @@ import { Module } from "@nestjs/common";
 import { APP_CONFIG, type AppConfig } from "./configuration/configuration.js";
 // <<< module:database
 import { ConfigurationModule } from "./configuration/configuration.module.js";
+import { EventsModule } from "./events/events.module.js";
 // >>> module:home-assistant
 import { AppHomeAssistantModule } from "./home-assistant/home-assistant.module.js";
 // <<< module:home-assistant
@@ -39,6 +40,7 @@ import { AppMcpModule } from "./mcp/mcp.module.js";
     // >>> !module:database
     // HealthModule.forRoot(),
     // <<< !module:database
+    EventsModule,
     ItemsModule,
     // >>> module:mcp
     AppMcpModule,

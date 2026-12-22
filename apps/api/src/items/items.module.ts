@@ -6,6 +6,7 @@ import { DrizzleItemsRepository } from "./drizzle-items.repository.js";
 // >>> !module:database
 // import { InMemoryItemsRepository } from "./in-memory-items.repository.js";
 // <<< !module:database
+import { ItemsLiveEvents } from "./items-live-events.js";
 import { ItemsController } from "./items.controller.js";
 import { ItemsRepository } from "./items.repository.js";
 import { ItemsService } from "./items.service.js";
@@ -14,6 +15,7 @@ import { ItemsService } from "./items.service.js";
   controllers: [ItemsController],
   providers: [
     ItemsService,
+    ItemsLiveEvents,
     // >>> module:database
     { provide: ItemsRepository, useClass: DrizzleItemsRepository },
     // <<< module:database

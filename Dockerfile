@@ -15,6 +15,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY apps/api/package.json ./apps/api/
 # >>> module:frontend
 COPY apps/web/package.json ./apps/web/
+COPY packages/ui/package.json ./packages/ui/
 # <<< module:frontend
 # >>> module:database
 COPY packages/database/package.json ./packages/database/
