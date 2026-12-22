@@ -1,8 +1,8 @@
 import {
+  type BeforeApplicationShutdown,
   Controller,
   Get,
   Inject,
-  type OnApplicationShutdown,
   Req,
   Res,
   ServiceUnavailableException,
@@ -33,7 +33,7 @@ export interface EventStreamResponse {
 }
 
 @Controller("api/events")
-export class EventsController implements OnApplicationShutdown {
+export class EventsController implements BeforeApplicationShutdown {
   /** The way to close each open stream. */
   private readonly connections = new Set<() => void>();
 
@@ -102,7 +102,8 @@ export class EventsController implements OnApplicationShutdown {
     );
   }
 
-  onApplicationShutdown(): void {
+  /** Runs before Nest closes the HTTP server, which waits for every open connection. */
+  beforeApplicationShutdown(): void {
     // Each stream removes itself as it closes, which a Set iteration allows.
     for (const close of this.connections) close();
   }

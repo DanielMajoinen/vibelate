@@ -50,6 +50,21 @@ describe("API", () => {
     const listed = await fetch(`${baseUrl}/api/items`);
     expect(await listed.json()).toMatchObject({ items: [{ name: "from test" }] });
   });
+
+  it("shuts down promptly while a browser holds the event stream open", async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(ItemsRepository)
+      .useClass(InMemoryItemsRepository)
+      .compile();
+    const streaming = moduleRef.createNestApplication({ logger: false });
+    await streaming.listen(0, "127.0.0.1");
+    const stream = await fetch(`${await streaming.getUrl()}/api/events`);
+    expect(stream.status).toBe(200);
+
+    // Hangs until the test times out if the HTTP server closes before the streams do.
+    await streaming.close();
+    expect(await stream.text()).toBe("");
+  });
   // >>> module:mcp
 
   it("requires a bearer token for MCP and serves tools to authorised callers", async () => {
