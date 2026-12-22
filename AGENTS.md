@@ -34,6 +34,11 @@ For deployment, read [docs/deployment.md](docs/deployment.md). Never edit image
 pins in `deploy/compose.yaml` by hand; the release workflow owns them. Merging
 to `main` a change under `deploy/` deploys it.
 <!-- <<< module:deploy -->
+<!-- >>> module:runner -->
+
+For the self-hosted CI runners, read [docs/runner.md](docs/runner.md). Keep the
+runners' names starting with the app's name.
+<!-- <<< module:runner -->
 
 ## Checks
 

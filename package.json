@@ -20,6 +20,9 @@
     "//>>> module:deploy": "",
     "deploy:check": "docker compose --env-file deploy/.env.example -f deploy/compose.yaml config --quiet",
     "//<<< module:deploy": "",
+    "//>>> module:runner": "",
+    "runner:check": "docker compose --env-file .github/runner/.env.example -f .github/runner/compose.yaml config --quiet",
+    "//<<< module:runner": "",
     "//>>> template": "",
     "template:init": "node scripts/template/init.mjs",
     "//<<< template": "",
@@ -38,7 +41,7 @@
     "@types/node": "^24.0.0",
     "dependency-cruiser": "^18.2.0",
     "oxfmt": "0.66.0",
-    "oxlint": "^1.81.0",
+    "oxlint": "1.94.0",
     "typescript": "^6.0.3",
     "vitest": "^4.1.11"
   },

@@ -1,0 +1,132 @@
+name: app-template-runner
+
+# Self-hosted GitHub Actions runners for this repository, deployed as a Dockhand
+# Git stack on a home server. Jobs run here instead of on GitHub's hosted
+# runners, so they use no Actions minutes. Everything is named after the app:
+# the stack (app-template-runner), its containers (app-template-runner-1 ...)
+# and the runners in GitHub (app-template-<host>-1 ...), so it is clear which
+# repository each one serves. See docs/runner.md.
+
+# What every runner shares. Each one registers under its own name, keeps its own
+# credentials in its own folder, and sends its jobs' containers to the one
+# private engine below.
+x-runner: &runner
+  # Runner 2.339.0; digest taken from ghcr.io on 14 December 2026. The runner
+  # updates itself when GitHub publishes a newer release, so this pin is only
+  # the starting version.
+  image: ghcr.io/actions/actions-runner:2.339.0@sha256:10b27a808cadac719f97ba54e0aad3f97de2809fae33a9d7c0e7173147952359
+  # Register once with a one-hour token, keep the runner's own credentials in
+  # its folder under the state directory, and reuse them on every later start.
+  command:
+    - bash
+    - -c
+    - |
+      set -euo pipefail
+      name="$${RUNNER_PREFIX}-$${RUNNER_HOST}-$${RUNNER_NUMBER}"
+      state="/home/runner/state/$${RUNNER_NUMBER}"
+      mkdir -p "$$state"
+      files=(.runner .credentials .credentials_rsaparams)
+      if [ -f "$$state/.runner" ]; then
+        for f in "$${files[@]}"; do cp "$$state/$$f" .; done
+      else
+        if [ -z "$${RUNNER_TOKEN:-}" ]; then
+          echo "$$name is not registered yet: set RUNNER_TOKEN to a registration token from the repository's Settings > Actions > Runners > New self-hosted runner." >&2
+          sleep 300
+          exit 1
+        fi
+        ./config.sh --unattended --replace \
+          --url "https://github.com/$$RUNNER_REPOSITORY" --token "$$RUNNER_TOKEN" \
+          --name "$$name" --labels "$$RUNNER_LABELS" --work _work
+        for f in "$${files[@]}"; do cp "$$f" "$$state/"; done
+        chmod 600 "$$state"/.credentials*
+      fi
+      exec ./run.sh
+  depends_on:
+    - docker
+  volumes:
+    - type: bind
+      source: ${RUNNER_STATE_DIRECTORY:?Set RUNNER_STATE_DIRECTORY to a folder owned by UID 1001}
+      target: /home/runner/state
+      bind:
+        create_host_path: false
+    - docker-certs:/certs/client:ro
+  # Ceilings, not reservations: an idle runner uses almost nothing.
+  cpus: ${RUNNER_CPUS:-2}
+  mem_limit: ${RUNNER_MEMORY:-3g}
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+  restart: unless-stopped
+
+x-runner-environment: &runner-environment
+  RUNNER_REPOSITORY: ${RUNNER_REPOSITORY:-DanielMajoinen/app-template}
+  # The start of each runner's name in GitHub; the host and number follow.
+  RUNNER_PREFIX: app-template
+  # The machine this stack runs on, such as vault or atlas.
+  RUNNER_HOST: ${RUNNER_HOST:?Set RUNNER_HOST to this machine's name, such as vault}
+  # Workflows pick these runners with RUNS_ON=["self-hosted","app-template"].
+  # `home` is kept for repositories that already use ["self-hosted","home"].
+  RUNNER_LABELS: app-template,home
+  # Only needed for the first start; it expires an hour after it is made.
+  RUNNER_TOKEN: ${RUNNER_TOKEN:-}
+  # Jobs use the private Docker engine below, over TLS.
+  DOCKER_HOST: tcp://docker:2376
+  DOCKER_TLS_VERIFY: "1"
+  DOCKER_CERT_PATH: /certs/client
+  # Testcontainers starts databases in that engine and reaches them by its name.
+  TESTCONTAINERS_HOST_OVERRIDE: docker
+  TZ: ${TZ:-Australia/Melbourne}
+
+# Three runners, so one push's CI jobs (checks, integration, images) run at
+# once. To add one, copy a block and give it the next number.
+services:
+  runner-1:
+    <<: *runner
+    container_name: app-template-runner-1
+    environment:
+      <<: *runner-environment
+      RUNNER_NUMBER: "1"
+
+  runner-2:
+    <<: *runner
+    container_name: app-template-runner-2
+    environment:
+      <<: *runner-environment
+      RUNNER_NUMBER: "2"
+
+  runner-3:
+    <<: *runner
+    container_name: app-template-runner-3
+    environment:
+      <<: *runner-environment
+      RUNNER_NUMBER: "3"
+
+  docker:
+    container_name: app-template-runner-docker
+    # Docker 29.10.2 (dind); digest taken from Docker Hub on 14 December 2026.
+    image: docker:29.10.2-dind@sha256:ff6bd2b68a433ad63bb88db1db2087d0e6d1a5a913b3ca42dfe3cb3bd6475881
+    # Docker-in-Docker needs a privileged container. It holds only CI images
+    # and build layers; nothing here can reach the host's Docker socket.
+    privileged: true
+    environment:
+      DOCKER_TLS_CERTDIR: /certs
+    volumes:
+      - docker-certs:/certs/client
+      # Image and build-layer cache, kept between jobs so builds stay quick.
+      - docker-data:/var/lib/docker
+    cpus: ${RUNNER_ENGINE_CPUS:-4}
+    mem_limit: ${RUNNER_ENGINE_MEMORY:-6g}
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    restart: unless-stopped
+
+volumes:
+  docker-certs:
+  docker-data:

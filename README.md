@@ -56,6 +56,11 @@ clients ──> api (NestJS) ──> optional: PostgreSQL · MQTT → Home Assis
 - `deploy/` — production Compose stack, deployed by Dockhand. See [docs/deployment.md](docs/deployment.md).
 
 <!-- <<< module:deploy -->
+<!-- >>> module:runner -->
+
+- `.github/runner/` — self-hosted GitHub Actions runners for this repository, named after the app. See [docs/runner.md](docs/runner.md).
+
+<!-- <<< module:runner -->
 
 The `items` feature (`apps/api/src/items`) is a worked example that touches
 every module. Replace it with your own domain.
@@ -131,6 +136,14 @@ Merging to `main` publishes images to GHCR and opens a `deploy: release …` pul
 request that pins them by digest. Merging that pull request deploys. See
 [docs/deployment.md](docs/deployment.md).
 <!-- <<< module:deploy -->
+<!-- >>> module:runner -->
+
+## Where CI runs
+
+CI and Release run on GitHub's hosted runners unless the repository variable
+`RUNS_ON` is set. Set it to `["self-hosted","app-template"]` once this app's
+runners are up; see [docs/runner.md](docs/runner.md).
+<!-- <<< module:runner -->
 
 ## Template updates
 
