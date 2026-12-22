@@ -58,6 +58,7 @@ source of truth; Home Assistant's configuration lives in docker-stacks.
    `stacks/home-assistant/config/tracked/packages/app_template.yaml` and open a
    pull request there (`python3 scripts/stacks.py validate` must pass).
 2. After it deploys, confirm the discovered entity IDs match the package.
-3. Add the card through the dashboard's raw configuration editor or the HA tools.
+3. Replace `<tailnet>` in the card, then add it through the dashboard's raw
+   configuration editor or the HA tools.
 
 Update the docker-stacks copy whenever `package.yaml` changes here.
