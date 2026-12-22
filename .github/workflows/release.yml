@@ -30,6 +30,11 @@ jobs:
       contents: write
       packages: write
       pull-requests: write
+    defaults:
+      run:
+        # Naming bash turns on pipefail. The default shell hides a failed request
+        # inside a pipe, so a refused pull request would leave the release green.
+        shell: bash
     steps:
       - uses: actions/checkout@v5
       # Home runners have Docker and Buildx but not Node.
