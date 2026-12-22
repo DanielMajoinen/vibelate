@@ -22,10 +22,27 @@ describe("loadConfiguration", () => {
   it("accepts a complete production environment", () => {
     expect(loadConfiguration(productionEnvironment).production).toBe(true);
   });
+  // >>> module:home-assistant
+
+  it("treats empty variables as unset, as Compose passes them", () => {
+    const config = loadConfiguration({
+      ...productionEnvironment,
+      MQTT_URL: "",
+      MQTT_USERNAME: "",
+      HA_NODE_ID: "",
+    });
+    expect(config.mqttUrl).toBeUndefined();
+    expect(config.mqttUsername).toBeUndefined();
+    expect(config.haNodeId).toBe("app_template");
+  });
+  // <<< module:home-assistant
   // >>> module:database
 
   it("requires DATABASE_URL in production", () => {
     expect(() => loadConfiguration({ ...productionEnvironment, DATABASE_URL: undefined })).toThrow(
+      /DATABASE_URL/,
+    );
+    expect(() => loadConfiguration({ ...productionEnvironment, DATABASE_URL: "" })).toThrow(
       /DATABASE_URL/,
     );
   });
