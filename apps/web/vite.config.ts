@@ -13,6 +13,9 @@ export default defineConfig({
   test: { environment: "jsdom" },
   server: {
     port: 5173,
-    proxy: { "/api": process.env.API_URL ?? "http://localhost:3000" },
+    proxy: {
+      // Keeps the Host header, as Caddy does: the API refuses changes whose Origin does not match it.
+      "/api": { target: process.env.API_URL ?? "http://localhost:3000", changeOrigin: false },
+    },
   },
 });

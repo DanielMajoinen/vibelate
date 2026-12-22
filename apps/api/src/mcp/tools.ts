@@ -6,11 +6,20 @@ import type { Item } from "../items/items.repository.js";
 import type { ItemsService } from "../items/items.service.js";
 
 /**
+ * Array elements and object keys allowed in one call's arguments, checked before
+ * they are validated. Without a limit, one large request can use up the server's memory.
+ */
+const maxToolInputElements = 10_000;
+
+/**
  * Registers only the tools the caller's scopes allow. Tool output is data for
  * the agent; keep descriptions precise about what each tool does and does not do.
  */
 export function createMcpServer(items: ItemsService, caller: McpCredential): McpServer {
-  const server = new McpServer({ name: "app-template", version: "0.1.0" });
+  const server = new McpServer(
+    { name: "app-template", version: "0.1.0" },
+    { maxToolInputElements },
+  );
 
   if (caller.scopes.includes("read")) {
     server.registerTool(

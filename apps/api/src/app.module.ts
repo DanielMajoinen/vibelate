@@ -4,6 +4,7 @@ import { DatabaseModule, DatabaseService } from "@app/nestjs-database";
 import { HealthModule } from "@app/nestjs-health";
 import { MetricsModule, TracingModule } from "@app/nestjs-observability";
 import { Module } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
 
 // >>> module:database
 import { APP_CONFIG, type AppConfig } from "./configuration/configuration.js";
@@ -17,6 +18,7 @@ import { ItemsModule } from "./items/items.module.js";
 // >>> module:mcp
 import { AppMcpModule } from "./mcp/mcp.module.js";
 // <<< module:mcp
+import { SameOriginGuard } from "./shared/same-origin.guard.js";
 
 @Module({
   imports: [
@@ -49,5 +51,6 @@ import { AppMcpModule } from "./mcp/mcp.module.js";
     AppHomeAssistantModule,
     // <<< module:home-assistant
   ],
+  providers: [{ provide: APP_GUARD, useClass: SameOriginGuard }],
 })
 export class AppModule {}

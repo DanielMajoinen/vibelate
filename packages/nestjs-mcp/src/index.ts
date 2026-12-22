@@ -5,6 +5,7 @@ export {
   mcpCredentialsSchema,
   type McpCredential,
 } from "./credentials.js";
+export { McpController } from "./mcp.controller.js";
 export { McpModule } from "./mcp.module.js";
 export type {
   McpModuleAsyncOptions,

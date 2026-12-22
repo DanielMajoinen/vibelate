@@ -22,6 +22,10 @@ Services are reachable only on the tailnet, through Docktail:
 <!-- <<< module:frontend -->
 
 Nothing publishes a host port.
+
+There is no sign-in, so the API refuses changes sent by other websites. It
+compares the browser's `Origin` with the `Host` header when `Sec-Fetch-Site` is
+missing, so any proxy in front must pass `Host` through unchanged.
 <!-- >>> module:mcp -->
 <!-- >>> module:public-mcp -->
 

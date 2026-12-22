@@ -51,6 +51,20 @@ describe("API", () => {
     expect(await listed.json()).toMatchObject({ items: [{ name: "from test" }] });
   });
 
+  it("refuses changes from another website but allows reads", async () => {
+    const headers = {
+      origin: "https://evil.example",
+      "content-type": "application/x-www-form-urlencoded",
+    };
+    const post = (path: string) =>
+      fetch(`${baseUrl}${path}`, { method: "POST", headers, body: "name=Planted" });
+
+    expect((await post("/api/items")).status).toBe(403);
+    // Express matches paths whatever their case, so the guard has to as well.
+    expect((await post("/API/items")).status).toBe(403);
+    expect((await fetch(`${baseUrl}/api/items`, { headers })).status).toBe(200);
+  });
+
   it("shuts down promptly while a browser holds the event stream open", async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(ItemsRepository)
@@ -67,31 +81,52 @@ describe("API", () => {
   });
   // >>> module:mcp
 
-  it("requires a bearer token for MCP and serves tools to authorised callers", async () => {
-    interface JsonRpcRequest {
-      jsonrpc: "2.0";
-      id: number;
-      method: string;
-      params: Record<string, string>;
-    }
-    const call = (body: JsonRpcRequest, token?: string) => {
-      const headers = new Headers({
-        "content-type": "application/json",
-        accept: "application/json, text/event-stream",
-      });
-      if (token) headers.set("authorization", `Bearer ${token}`);
-      return fetch(`${baseUrl}/mcp`, { method: "POST", headers, body: JSON.stringify(body) });
-    };
-    const list: JsonRpcRequest = { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} };
+  const localToken = "replace-me-local-development-token";
 
-    expect((await call(list)).status).toBe(401);
-    const response = await call(list, "replace-me-local-development-token");
+  interface RpcParams {
+    name?: string;
+    arguments?: { name: string; extra: string[] };
+  }
+
+  const rpc = (method: string, params: RpcParams, token?: string) => {
+    const headers = new Headers({
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+    });
+    if (token) headers.set("authorization", `Bearer ${token}`);
+    const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method, params });
+    return fetch(`${baseUrl}/mcp`, { method: "POST", headers, body });
+  };
+
+  it("requires a bearer token for MCP and serves tools to authorised callers", async () => {
+    expect((await rpc("tools/list", {})).status).toBe(401);
+    const response = await rpc("tools/list", {}, localToken);
     expect(response.status).toBe(200);
     const payload = await response.json();
     expect(payload.result.tools.map((tool: { name: string }) => tool.name)).toEqual([
       "list_items",
       "create_item",
     ]);
+  });
+
+  it("leaves MCP to check origins against its own list", async () => {
+    const response = await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: { origin: "https://evil.example" },
+    });
+    expect(await response.json()).toEqual({ error: "Origin not allowed" });
+  });
+
+  it("refuses very large tool input before validating it", async () => {
+    const oversized = { name: "Flood", extra: Array.from({ length: 10_001 }, () => "a") };
+    const response = await rpc(
+      "tools/call",
+      { name: "create_item", arguments: oversized },
+      localToken,
+    );
+    const { result } = await response.json();
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain("more than the maximum of 10000 elements");
   });
   // <<< module:mcp
 });
